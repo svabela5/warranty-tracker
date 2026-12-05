@@ -4,7 +4,7 @@ import { useSellers } from "../hooks/useSellers";
 const emptySeller = { name: "", website: "" };
 
 export default function SellersPage() {
-  const { sellers, addSeller } = useSellers();
+  const { sellers, addSeller, deleteSeller } = useSellers();
   const [form, setForm] = useState(emptySeller);
 
   function handleChange(e) {
@@ -46,6 +46,7 @@ export default function SellersPage() {
             <tr>
               <th>Name</th>
               <th>Website</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -53,6 +54,11 @@ export default function SellersPage() {
               <tr key={seller.id}>
                 <td>{seller.name}</td>
                 <td>{seller.website}</td>
+                <td>
+                  <button onClick={() => deleteSeller(seller.id)}>
+                    Delete
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>
