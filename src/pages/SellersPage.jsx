@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useSellers } from "../hooks/useSellers";
+import { useAssets } from "../hooks/useAssets";
 
 const emptySeller = { name: "", website: "" };
 
 export default function SellersPage() {
   const { sellers, addSeller, deleteSeller } = useSellers();
   const [form, setForm] = useState(emptySeller);
+  const { assets } = useAssets();
 
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -18,6 +20,14 @@ export default function SellersPage() {
     }
     addSeller(form);
     setForm(emptySeller);
+  }
+
+  function handleDelete(id) {
+    if (assets.some((a) => a.sellerId === id)) {
+      alert("This seller has assets and can't be deleted.");
+      return;
+    }
+    deleteSeller(id);
   }
 
   return (
@@ -55,7 +65,7 @@ export default function SellersPage() {
                 <td>{seller.name}</td>
                 <td>{seller.website}</td>
                 <td>
-                  <button onClick={() => deleteSeller(seller.id)}>
+                  <button onClick={() => handleDelete(seller.id)}>
                     Delete
                   </button>
                 </td>
