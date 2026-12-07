@@ -3,15 +3,18 @@ import { Link } from "react-router";
 import { useAssets } from "../hooks/useAssets";
 import { useSellers } from "../hooks/useSellers";
 import { todayISO, parseDate, formatDate } from "../utils/dates";
+import Modal from "../components/Modal";
 
-const emptyAsset = {
-  name: "",
-  sellerId: "",
-  purchaseDate: todayISO,
-  warrantyMonths: "",
-  price: "",
-  serialNumber: "",
-};
+function makeEmptyAsset() {
+  return {
+    name: "",
+    sellerId: "",
+    purchaseDate: todayISO(),
+    warrantyMonths: "",
+    price: "",
+    serialNumber: "",
+  };
+}
 
 function getWarrantyEnd(asset) {
   if (!asset.warrantyMonths) return null;
@@ -30,10 +33,16 @@ function getWarrantyStatus(end) {
 export default function AssetsPage() {
   const { assets, addAsset, deleteAsset } = useAssets();
   const { sellers } = useSellers();
-  const [form, setForm] = useState(emptyAsset);
+  const [form, setForm] = useState(makeEmptyAsset());
+  const [showForm, setShowForm] = useState(false);
 
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
+  }
+
+  function openForm() {
+    setForm(makeEmptyAsset());
+    setShowForm(true);
   }
 
   function handleSubmit(e) {
@@ -43,7 +52,8 @@ export default function AssetsPage() {
       return;
     }
     addAsset(form);
-    setForm(emptyAsset);
+    setForm(makeEmptyAsset());
+    setShowForm(false);
   }
 
   function getSellerName(sellerId) {
@@ -65,52 +75,66 @@ export default function AssetsPage() {
     <div>
       <h2>Assets</h2>
 
-      <form onSubmit={handleSubmit}>
-        <input
-          name="name"
-          value={form.name}
-          onChange={handleChange}
-          placeholder="Item name"
-        />
-        <select name="sellerId" value={form.sellerId} onChange={handleChange}>
-          <option value="">Select seller…</option>
-          {sellers.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-        <input
-          type="date"
-          name="purchaseDate"
-          value={form.purchaseDate}
-          onChange={handleChange}
-        />
-        <input
-          type="number"
-          min="0"
-          name="warrantyMonths"
-          value={form.warrantyMonths}
-          onChange={handleChange}
-          placeholder="Warranty (months)"
-        />
-        <input
-          type="number"
-          min="0"
-          step="0.01"
-          name="price"
-          value={form.price}
-          onChange={handleChange}
-          placeholder="Price (€)"
-        />
-        <input
-          name="serialNumber"
-          value={form.serialNumber}
-          onChange={handleChange}
-          placeholder="Serial no. (optional)"
-        />
-        <button>Add asset</button>
-      </form>
+      <button onClick={openForm}>Add asset</button>
+
+      <Modal
+        open={showForm}
+        onClose={() => setShowForm(false)}
+        title="New asset"
+      >
+        <form onSubmit={handleSubmit}>
+          <input
+            name="name"
+            value={form.name}
+            onChange={handleChange}
+            placeholder="Item name"
+          />
+          <select name="sellerId" value={form.sellerId} onChange={handleChange}>
+            <option value="">Select seller…</option>
+            {sellers.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+          <input
+            type="date"
+            name="purchaseDate"
+            value={form.purchaseDate}
+            onChange={handleChange}
+          />
+          <input
+            type="number"
+            min="0"
+            name="warrantyMonths"
+            value={form.warrantyMonths}
+            onChange={handleChange}
+            placeholder="Warranty (months)"
+          />
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            name="price"
+            value={form.price}
+            onChange={handleChange}
+            placeholder="Price (€)"
+          />
+          <input
+            name="serialNumber"
+            value={form.serialNumber}
+            onChange={handleChange}
+            placeholder="Serial no. (optional)"
+          />
+
+          <div>
+            <button type="button" onClick={() => setShowForm(false)}>
+              Cancel
+            </button>
+            <button>Save</button>
+          </div>
+        </form>
+      </Modal>
 
       {assets.length === 0 && <p>No assets yet.</p>}
 

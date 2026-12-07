@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSellers } from "../hooks/useSellers";
 import { useAssets } from "../hooks/useAssets";
+import Modal from "../components/Modal";
 
 const emptySeller = { name: "", website: "" };
 
@@ -8,6 +9,7 @@ export default function SellersPage() {
   const { sellers, addSeller, deleteSeller } = useSellers();
   const [form, setForm] = useState(emptySeller);
   const { assets } = useAssets();
+  const [showForm, setShowForm] = useState(false);
 
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -22,6 +24,11 @@ export default function SellersPage() {
     setForm(emptySeller);
   }
 
+  function openForm() {
+    setForm(emptySeller);
+    setShowForm(true);
+  }
+
   function handleDelete(id) {
     if (assets.some((a) => a.sellerId === id)) {
       alert("This seller has assets and can't be deleted.");
@@ -33,21 +40,34 @@ export default function SellersPage() {
   return (
     <div>
       <h2>Sellers</h2>
-      <form onSubmit={handleSubmit}>
-        <input
-          name="name"
-          value={form.name}
-          onChange={handleChange}
-          placeholder="Name"
-        />
-        <input
-          name="website"
-          value={form.website}
-          onChange={handleChange}
-          placeholder="Website"
-        />
-        <button>Add seller</button>
-      </form>
+      <button onClick={openForm}>Add seller</button>
+
+      <Modal
+        open={showForm}
+        onClose={() => setShowForm(false)}
+        title="New seller"
+      >
+        <form onSubmit={handleSubmit}>
+          <input
+            name="name"
+            value={form.name}
+            onChange={handleChange}
+            placeholder="Name"
+          />
+          <input
+            name="website"
+            value={form.website}
+            onChange={handleChange}
+            placeholder="Website"
+          />
+          <div>
+            <button type="button" onClick={() => setShowForm(false)}>
+              Cancel
+            </button>
+            <button>Save</button>
+          </div>
+        </form>
+      </Modal>
       {sellers.length === 0 && <p>No sellers yet.</p>}
 
       {sellers.length > 0 && (
