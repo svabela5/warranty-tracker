@@ -68,6 +68,13 @@ export default function AssetsPage() {
     setShowForm(false);
   }
 
+  function handleDelete(asset) {
+    if (!confirm(`Delete ${asset.name}?`)) {
+      return;
+    }
+    deleteAsset(asset.id);
+  }
+
   function getSellerName(sellerId) {
     return sellers.find((s) => s.id === sellerId)?.name ?? "Unknown seller";
   }
@@ -178,9 +185,7 @@ export default function AssetsPage() {
                   <td>{asset.serialNumber}</td>
                   <td>
                     <button onClick={() => openEdit(asset)}>Edit</button>
-                    <button onClick={() => deleteAsset(asset.id)}>
-                      Delete
-                    </button>
+                    <button onClick={() => handleDelete(asset)}>Delete</button>
                   </td>
                 </tr>
               );

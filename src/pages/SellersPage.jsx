@@ -42,12 +42,17 @@ export default function SellersPage() {
     setShowForm(true);
   }
 
-  function handleDelete(id) {
-    if (assets.some((a) => a.sellerId === id)) {
+  function handleDelete(seller) {
+    if (assets.some((a) => a.sellerId === seller.id)) {
       alert("This seller has assets and can't be deleted.");
       return;
     }
-    deleteSeller(id);
+
+    if (!confirm(`Delete ${seller.name}?`)) {
+      return;
+    }
+
+    deleteSeller(seller.id);
   }
 
   return (
@@ -99,9 +104,7 @@ export default function SellersPage() {
                 <td>{seller.website}</td>
                 <td>
                   <button onClick={() => openEdit(seller)}>Edit</button>
-                  <button onClick={() => handleDelete(seller.id)}>
-                    Delete
-                  </button>
+                  <button onClick={() => handleDelete(seller)}>Delete</button>
                 </td>
               </tr>
             ))}
