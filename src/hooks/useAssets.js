@@ -12,9 +12,13 @@ export function useAssets() {
     setAssets([...assets, { ...asset, id: crypto.randomUUID() }]);
   }
 
+  function updateAsset(updated) {
+    setAssets(assets.map((s) => (s.id === updated.id ? updated : s)));
+  }
+
   function deleteAsset(id) {
     setAssets(assets.filter((a) => a.id !== id));
   }
 
-  return { assets, addAsset, deleteAsset };
+  return { assets, addAsset, updateAsset, deleteAsset };
 }

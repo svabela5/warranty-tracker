@@ -31,17 +31,25 @@ function getWarrantyStatus(end) {
 }
 
 export default function AssetsPage() {
-  const { assets, addAsset, deleteAsset } = useAssets();
+  const { assets, addAsset, updateAsset, deleteAsset } = useAssets();
   const { sellers } = useSellers();
   const [form, setForm] = useState(makeEmptyAsset());
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
 
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
   function openForm() {
+    setEditingId(null);
     setForm(makeEmptyAsset());
+    setShowForm(true);
+  }
+
+  function openEdit(asset) {
+    setEditingId(asset.id);
+    setForm(asset);
     setShowForm(true);
   }
 
@@ -51,7 +59,11 @@ export default function AssetsPage() {
       alert("Name, seller and purchase date are required.");
       return;
     }
-    addAsset(form);
+    if (editingId) {
+      updateAsset(form);
+    } else {
+      addAsset(form);
+    }
     setForm(makeEmptyAsset());
     setShowForm(false);
   }
@@ -80,7 +92,7 @@ export default function AssetsPage() {
       <Modal
         open={showForm}
         onClose={() => setShowForm(false)}
-        title="New asset"
+        title={editingId ? "Edit Asset" : "new Asset"}
       >
         <form onSubmit={handleSubmit}>
           <input
@@ -165,6 +177,7 @@ export default function AssetsPage() {
                   <td>{asset.price && `€${asset.price}`}</td>
                   <td>{asset.serialNumber}</td>
                   <td>
+                    <button onClick={() => openEdit(asset)}>Edit</button>
                     <button onClick={() => deleteAsset(asset.id)}>
                       Delete
                     </button>

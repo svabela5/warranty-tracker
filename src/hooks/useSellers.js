@@ -16,5 +16,9 @@ export function useSellers() {
     setSellers(sellers.filter((s) => s.id !== id));
   }
 
-  return { sellers, addSeller, deleteSeller };
+  function updateSeller(updated) {
+    setSellers(sellers.map((s) => (s.id === updated.id ? updated : s)));
+  }
+
+  return { sellers, addSeller, updateSeller, deleteSeller };
 }

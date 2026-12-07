@@ -6,10 +6,11 @@ import Modal from "../components/Modal";
 const emptySeller = { name: "", website: "" };
 
 export default function SellersPage() {
-  const { sellers, addSeller, deleteSeller } = useSellers();
+  const { sellers, addSeller, updateSeller, deleteSeller } = useSellers();
   const [form, setForm] = useState(emptySeller);
   const { assets } = useAssets();
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
 
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -20,12 +21,24 @@ export default function SellersPage() {
     if (!form.name.trim()) {
       return;
     }
-    addSeller(form);
+    if (editingId) {
+      updateSeller(form);
+    } else {
+      addSeller(form);
+    }
     setForm(emptySeller);
+    setShowForm(false);
   }
 
   function openForm() {
+    setEditingId(null);
     setForm(emptySeller);
+    setShowForm(true);
+  }
+
+  function openEdit(seller) {
+    setEditingId(seller.id);
+    setForm(seller);
     setShowForm(true);
   }
 
@@ -45,7 +58,7 @@ export default function SellersPage() {
       <Modal
         open={showForm}
         onClose={() => setShowForm(false)}
-        title="New seller"
+        title={editingId ? "Edit seller" : "New seller"}
       >
         <form onSubmit={handleSubmit}>
           <input
@@ -85,6 +98,7 @@ export default function SellersPage() {
                 <td>{seller.name}</td>
                 <td>{seller.website}</td>
                 <td>
+                  <button onClick={() => openEdit(seller)}>Edit</button>
                   <button onClick={() => handleDelete(seller.id)}>
                     Delete
                   </button>
