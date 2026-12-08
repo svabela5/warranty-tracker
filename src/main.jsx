@@ -13,7 +13,7 @@ import "@mantine/notifications/styles.css";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <MantineProvider>
+    <MantineProvider defaultColorScheme="auto">
       <ModalsProvider>
         <Notifications />
         <BrowserRouter>
