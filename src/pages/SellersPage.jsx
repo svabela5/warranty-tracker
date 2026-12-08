@@ -1,7 +1,18 @@
 import { useState } from "react";
 import { useSellers } from "../hooks/useSellers";
 import { useAssets } from "../hooks/useAssets";
-import Modal from "../components/Modal";
+import { modals } from "@mantine/modals";
+import { notifications } from "@mantine/notifications";
+import {
+  Table,
+  Button,
+  Group,
+  Title,
+  Text,
+  Modal,
+  TextInput,
+  Stack,
+} from "@mantine/core";
 
 const emptySeller = { name: "", website: "" };
 
@@ -28,6 +39,10 @@ export default function SellersPage() {
     }
     setForm(emptySeller);
     setShowForm(false);
+    notifications.show({
+      message: editingId ? "Saved changes" : "Added",
+      color: "green",
+    });
   }
 
   function openForm() {
@@ -44,72 +59,113 @@ export default function SellersPage() {
 
   function handleDelete(seller) {
     if (assets.some((a) => a.sellerId === seller.id)) {
-      alert("This seller has assets and can't be deleted.");
+      notifications.show({
+        title: "Can't delete",
+        message: `${seller.name} has assets linked to it.`,
+        color: "red",
+      });
       return;
     }
 
-    if (!confirm(`Delete ${seller.name}?`)) {
-      return;
-    }
-
-    deleteSeller(seller.id);
+    modals.openConfirmModal({
+      title: "Delete seller",
+      children: (
+        <Text size="sm">
+          Are you sure you want to delete <b>{seller.name}</b>?
+        </Text>
+      ),
+      labels: { confirm: "Delete", cancel: "Cancel" },
+      confirmProps: { color: "red" },
+      centered: true,
+      onConfirm: () => {
+        deleteSeller(seller.id);
+        notifications.show({
+          message: `${seller.name} deleted`,
+          color: "green",
+        });
+      },
+    });
   }
 
   return (
     <div>
-      <h2>Sellers</h2>
-      <button onClick={openForm}>Add seller</button>
+      <Group justify="space-between" mb="md">
+        <Title order={2}>Sellers</Title>
+        <Button onClick={openForm}>Add seller</Button>
+      </Group>
 
       <Modal
-        open={showForm}
+        opened={showForm}
         onClose={() => setShowForm(false)}
         title={editingId ? "Edit seller" : "New seller"}
+        centered
       >
         <form onSubmit={handleSubmit}>
-          <input
-            name="name"
-            value={form.name}
-            onChange={handleChange}
-            placeholder="Name"
-          />
-          <input
-            name="website"
-            value={form.website}
-            onChange={handleChange}
-            placeholder="Website"
-          />
-          <div>
-            <button type="button" onClick={() => setShowForm(false)}>
-              Cancel
-            </button>
-            <button>Save</button>
-          </div>
+          <Stack>
+            <TextInput
+              label="Name"
+              name="name"
+              value={form.name}
+              onChange={handleChange}
+              required
+            />
+            <TextInput
+              label="Website"
+              name="website"
+              value={form.website}
+              onChange={handleChange}
+              placeholder="Optional"
+            />
+            <Group justify="flex-end">
+              <Button variant="default" onClick={() => setShowForm(false)}>
+                Cancel
+              </Button>
+              <Button type="submit">Save</Button>
+            </Group>
+          </Stack>
         </form>
       </Modal>
-      {sellers.length === 0 && <p>No sellers yet.</p>}
+
+      {sellers.length === 0 && <Text c="dimmed">No sellers yet.</Text>}
 
       {sellers.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Website</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table striped highlightOnHover withTableBorder>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Name</Table.Th>
+              <Table.Th>Website</Table.Th>
+              <Table.Th>Actions</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {sellers.map((seller) => (
-              <tr key={seller.id}>
-                <td>{seller.name}</td>
-                <td>{seller.website}</td>
-                <td>
-                  <button onClick={() => openEdit(seller)}>Edit</button>
-                  <button onClick={() => handleDelete(seller)}>Delete</button>
-                </td>
-              </tr>
+              <Table.Tr key={seller.id}>
+                <Table.Td>{seller.name}</Table.Td>
+                <Table.Td>{seller.website}</Table.Td>
+                <Table.Td>
+                  <Group gap="xs">
+                    <Button
+                      size="xs"
+                      variant="light"
+                      onClick={() => openEdit(seller)}
+                    >
+                      Edit
+                    </Button>
+                    <Button
+                      size="xs"
+                      variant="light"
+                      color="red"
+                      onClick={() => handleDelete(seller)}
+                      disabled={assets.some((a) => a.sellerId === seller.id)}
+                    >
+                      Delete
+                    </Button>
+                  </Group>
+                </Table.Td>
+              </Table.Tr>
             ))}
-          </tbody>
-        </table>
+          </Table.Tbody>
+        </Table>
       )}
     </div>
   );

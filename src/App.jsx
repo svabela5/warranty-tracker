@@ -1,22 +1,45 @@
-import { Routes, Route, Navigate, NavLink } from "react-router";
+import { Routes, Route, Navigate, NavLink, useLocation } from "react-router";
+import { AppShell, Group, Title, Button, Container } from "@mantine/core";
 import SellersPage from "./pages/SellersPage";
 import AssetsPage from "./pages/AssetsPage";
 import "./App.css";
 
 export default function App() {
-  return (
-    <div>
-      <h1>Warranty Tracker</h1>
-      <nav>
-        <NavLink to="/assets">Assets</NavLink> |{" "}
-        <NavLink to="/sellers">Sellers</NavLink>
-      </nav>
+  const { pathname } = useLocation();
 
-      <Routes>
-        <Route path="/" element={<Navigate to="/assets" replace />} />
-        <Route path="/assets" element={<AssetsPage />} />
-        <Route path="/sellers" element={<SellersPage />} />
-      </Routes>
-    </div>
+  return (
+    <AppShell header={{ height: 60 }} padding="md">
+      <AppShell.Header>
+        <Group h="100%" px="md" justify="space-between">
+          <Title order={3}>Warranty Tracker</Title>
+          <Group gap="xs">
+            <Button
+              component={NavLink}
+              to="/assets"
+              variant={pathname === "/assets" ? "filled" : "subtle"}
+            >
+              Assets
+            </Button>
+            <Button
+              component={NavLink}
+              to="/sellers"
+              variant={pathname === "/sellers" ? "filled" : "subtle"}
+            >
+              Sellers
+            </Button>
+          </Group>
+        </Group>
+      </AppShell.Header>
+
+      <AppShell.Main>
+        <Container size="lg">
+          <Routes>
+            <Route path="/" element={<Navigate to="/assets" replace />} />
+            <Route path="/assets" element={<AssetsPage />} />
+            <Route path="/sellers" element={<SellersPage />} />
+          </Routes>
+        </Container>
+      </AppShell.Main>
+    </AppShell>
   );
 }

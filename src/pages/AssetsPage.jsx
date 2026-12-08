@@ -3,7 +3,20 @@ import { Link } from "react-router";
 import { useAssets } from "../hooks/useAssets";
 import { useSellers } from "../hooks/useSellers";
 import { todayISO, parseDate, formatDate } from "../utils/dates";
-import Modal from "../components/Modal";
+import {
+  Table,
+  Button,
+  Group,
+  Title,
+  Text,
+  Badge,
+  Modal,
+  TextInput,
+  Select,
+  NumberInput,
+  Stack,
+} from "@mantine/core";
+import { DatePickerInput } from "@mantine/dates";
 
 function makeEmptyAsset() {
   return {
@@ -24,21 +37,27 @@ function getWarrantyEnd(asset) {
 }
 
 function getWarrantyStatus(end) {
-  if (!end) return "No warranty";
+  if (!end) return { label: "No warranty", color: "gray" };
   const daysLeft = Math.ceil((end - new Date()) / (1000 * 60 * 60 * 24));
-  if (daysLeft < 0) return "Expired";
-  return `${daysLeft} days left`;
+  if (daysLeft < 0) return { label: "Expired", color: "red" };
+  if (daysLeft <= 30)
+    return { label: `${daysLeft} days left`, color: "orange" };
+  return { label: `${daysLeft} days left`, color: "green" };
 }
 
 export default function AssetsPage() {
   const { assets, addAsset, updateAsset, deleteAsset } = useAssets();
   const { sellers } = useSellers();
-  const [form, setForm] = useState(makeEmptyAsset());
+  const [form, setForm] = useState(makeEmptyAsset);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
 
+  function setField(name, value) {
+    setForm({ ...form, [name]: value });
+  }
+
   function handleChange(e) {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    setField(e.target.name, e.target.value);
   }
 
   function openForm() {
@@ -56,7 +75,11 @@ export default function AssetsPage() {
   function handleSubmit(e) {
     e.preventDefault();
     if (!form.name.trim() || !form.sellerId || !form.purchaseDate) {
-      alert("Name, seller and purchase date are required.");
+      notifications.show({
+        title: "Missing details",
+        message: "Name, seller and purchase date are required.",
+        color: "red",
+      });
       return;
     }
     if (editingId) {
@@ -66,13 +89,31 @@ export default function AssetsPage() {
     }
     setForm(makeEmptyAsset());
     setShowForm(false);
+    notifications.show({
+      message: editingId ? "Saved changes" : "Added",
+      color: "green",
+    });
   }
 
   function handleDelete(asset) {
-    if (!confirm(`Delete ${asset.name}?`)) {
-      return;
-    }
-    deleteAsset(asset.id);
+    modals.openConfirmModal({
+      title: "Delete asset",
+      children: (
+        <Text size="sm">
+          Are you sure you want to delete <b>{asset.name}</b>?
+        </Text>
+      ),
+      labels: { confirm: "Delete", cancel: "Cancel" },
+      confirmProps: { color: "red" },
+      centered: true,
+      onConfirm: () => {
+        deleteAsset(asset.id);
+        notifications.show({
+          message: `${asset.name} deleted`,
+          color: "green",
+        });
+      },
+    });
   }
 
   function getSellerName(sellerId) {
@@ -82,116 +123,143 @@ export default function AssetsPage() {
   if (sellers.length === 0) {
     return (
       <div>
-        <h2>Assets</h2>
-        <p>
+        <Title order={2} mb="md">
+          Assets
+        </Title>
+        <Text>
           Add a seller first on the <Link to="/sellers">Sellers page</Link>.
-        </p>
+        </Text>
       </div>
     );
   }
 
   return (
     <div>
-      <h2>Assets</h2>
-
-      <button onClick={openForm}>Add asset</button>
+      <Group justify="space-between" mb="md">
+        <Title order={2}>Assets</Title>
+        <Button onClick={openForm}>Add asset</Button>
+      </Group>
 
       <Modal
-        open={showForm}
+        opened={showForm}
         onClose={() => setShowForm(false)}
-        title={editingId ? "Edit Asset" : "new Asset"}
+        title={editingId ? "Edit asset" : "New asset"}
+        centered
       >
         <form onSubmit={handleSubmit}>
-          <input
-            name="name"
-            value={form.name}
-            onChange={handleChange}
-            placeholder="Item name"
-          />
-          <select name="sellerId" value={form.sellerId} onChange={handleChange}>
-            <option value="">Select seller…</option>
-            {sellers.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-          <input
-            type="date"
-            name="purchaseDate"
-            value={form.purchaseDate}
-            onChange={handleChange}
-          />
-          <input
-            type="number"
-            min="0"
-            name="warrantyMonths"
-            value={form.warrantyMonths}
-            onChange={handleChange}
-            placeholder="Warranty (months)"
-          />
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            name="price"
-            value={form.price}
-            onChange={handleChange}
-            placeholder="Price (€)"
-          />
-          <input
-            name="serialNumber"
-            value={form.serialNumber}
-            onChange={handleChange}
-            placeholder="Serial no. (optional)"
-          />
-
-          <div>
-            <button type="button" onClick={() => setShowForm(false)}>
-              Cancel
-            </button>
-            <button>Save</button>
-          </div>
+          <Stack>
+            <TextInput
+              label="Item name"
+              name="name"
+              value={form.name}
+              onChange={handleChange}
+              required
+            />
+            <Select
+              label="Seller"
+              placeholder="Select seller"
+              data={sellers.map((s) => ({ value: s.id, label: s.name }))}
+              value={form.sellerId || null}
+              onChange={(value) => setField("sellerId", value ?? "")}
+              searchable
+              required
+            />
+            <DatePickerInput
+              label="Purchase date"
+              valueFormat="DD/MM/YYYY"
+              value={form.purchaseDate || null}
+              onChange={(value) => setField("purchaseDate", value ?? "")}
+              required
+            />
+            <NumberInput
+              label="Warranty (months)"
+              min={0}
+              allowDecimal={false}
+              value={form.warrantyMonths}
+              onChange={(value) => setField("warrantyMonths", value)}
+            />
+            <NumberInput
+              label="Price"
+              prefix="€"
+              min={0}
+              decimalScale={2}
+              value={form.price}
+              onChange={(value) => setField("price", value)}
+            />
+            <TextInput
+              label="Serial no."
+              name="serialNumber"
+              value={form.serialNumber}
+              onChange={handleChange}
+              placeholder="Optional"
+            />
+            <Group justify="flex-end">
+              <Button variant="default" onClick={() => setShowForm(false)}>
+                Cancel
+              </Button>
+              <Button type="submit">Save</Button>
+            </Group>
+          </Stack>
         </form>
       </Modal>
 
-      {assets.length === 0 && <p>No assets yet.</p>}
+      {assets.length === 0 && <Text c="dimmed">No assets yet.</Text>}
 
       {assets.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Seller</th>
-              <th>Purchased</th>
-              <th>Warranty until</th>
-              <th>Status</th>
-              <th>Price</th>
-              <th>Serial no.</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table striped highlightOnHover withTableBorder>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Name</Table.Th>
+              <Table.Th>Seller</Table.Th>
+              <Table.Th>Purchased</Table.Th>
+              <Table.Th>Warranty until</Table.Th>
+              <Table.Th>Status</Table.Th>
+              <Table.Th>Price</Table.Th>
+              <Table.Th>Serial no.</Table.Th>
+              <Table.Th>Actions</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {assets.map((asset) => {
               const end = getWarrantyEnd(asset);
+              const status = getWarrantyStatus(end);
               return (
-                <tr key={asset.id}>
-                  <td>{asset.name}</td>
-                  <td>{getSellerName(asset.sellerId)}</td>
-                  <td>{formatDate(asset.purchaseDate)}</td>
-                  <td>{formatDate(end)}</td>
-                  <td>{getWarrantyStatus(end)}</td>
-                  <td>{asset.price && `€${asset.price}`}</td>
-                  <td>{asset.serialNumber}</td>
-                  <td>
-                    <button onClick={() => openEdit(asset)}>Edit</button>
-                    <button onClick={() => handleDelete(asset)}>Delete</button>
-                  </td>
-                </tr>
+                <Table.Tr key={asset.id}>
+                  <Table.Td>{asset.name}</Table.Td>
+                  <Table.Td>{getSellerName(asset.sellerId)}</Table.Td>
+                  <Table.Td>{formatDate(asset.purchaseDate)}</Table.Td>
+                  <Table.Td>{formatDate(end)}</Table.Td>
+                  <Table.Td>
+                    <Badge color={status.color} variant="light">
+                      {status.label}
+                    </Badge>
+                  </Table.Td>
+                  <Table.Td>{asset.price && `€${asset.price}`}</Table.Td>
+                  <Table.Td>{asset.serialNumber}</Table.Td>
+                  <Table.Td>
+                    <Group gap="xs">
+                      <Button
+                        size="xs"
+                        variant="light"
+                        onClick={() => openEdit(asset)}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="light"
+                        color="red"
+                        onClick={() => handleDelete(asset)}
+                      >
+                        Delete
+                      </Button>
+                    </Group>
+                  </Table.Td>
+                </Table.Tr>
               );
             })}
-          </tbody>
-        </table>
+          </Table.Tbody>
+        </Table>
       )}
     </div>
   );
