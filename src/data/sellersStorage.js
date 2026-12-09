@@ -1,13 +1,17 @@
-const KEY = "sellers";
+import { request } from "./api";
 
-export function loadSellers() {
-  const saved = localStorage.getItem(KEY);
-  if (saved) {
-    return JSON.parse(saved);
-  }
-  return [];
+export function list() {
+  return request("sellers");
 }
 
-export function saveSellers(sellers) {
-  localStorage.setItem(KEY, JSON.stringify(sellers));
+export function create(seller) {
+  return request("sellers", { method: "POST", body: JSON.stringify(seller) });
+}
+
+export function update(seller) {
+  return request(`sellers/${seller.id}`, { method: "PUT", body: JSON.stringify(seller) });
+}
+
+export function remove(id) {
+  return request(`sellers/${id}`, { method: "DELETE" });
 }

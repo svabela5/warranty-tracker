@@ -1,24 +1,33 @@
 import { useState, useEffect } from "react";
-import { loadSellers, saveSellers } from "../data/sellersStorage";
+import * as sellersApi from "../data/sellersStorage";
 
 export function useSellers() {
-  const [sellers, setSellers] = useState(() => loadSellers());
+  const [sellers, setSellers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
-    saveSellers(sellers);
-  }, [sellers]);
+    sellersApi
+      .list()
+      .then(setSellers)
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
 
-  function addSeller(seller) {
-    setSellers([...sellers, { ...seller, id: crypto.randomUUID() }]);
+  async function addSeller(seller) {
+    const created = await sellersApi.create(seller);
+    setSellers((prev) => [...prev, created]);
   }
 
-  function deleteSeller(id) {
-    setSellers(sellers.filter((s) => s.id !== id));
+  async function updateSeller(seller) {
+    const saved = await sellersApi.update(seller);
+    setSellers((prev) => prev.map((s) => (s.id === saved.id ? saved : s)));
   }
 
-  function updateSeller(updated) {
-    setSellers(sellers.map((s) => (s.id === updated.id ? updated : s)));
+  async function deleteSeller(id) {
+    await sellersApi.remove(id);
+    setSellers((prev) => prev.filter((s) => s.id !== id));
   }
 
-  return { sellers, addSeller, updateSeller, deleteSeller };
+  return { sellers, loading, error, addSeller, updateSeller, deleteSeller };
 }

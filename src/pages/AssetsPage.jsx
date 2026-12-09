@@ -1,8 +1,5 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { useAssets } from "../hooks/useAssets";
-import { useSellers } from "../hooks/useSellers";
-import { todayISO, parseDate, formatDate } from "../utils/dates";
 import {
   Table,
   Button,
@@ -15,8 +12,14 @@ import {
   Select,
   NumberInput,
   Stack,
+  Loader,
 } from "@mantine/core";
 import { DatePickerInput } from "@mantine/dates";
+import { modals } from "@mantine/modals";
+import { notifications } from "@mantine/notifications";
+import { useAssets } from "../hooks/useAssets";
+import { useSellers } from "../hooks/useSellers";
+import { todayISO, parseDate, formatDate } from "../utils/dates";
 
 function makeEmptyAsset() {
   return {
@@ -46,8 +49,20 @@ function getWarrantyStatus(end) {
 }
 
 export default function AssetsPage() {
-  const { assets, addAsset, updateAsset, deleteAsset } = useAssets();
-  const { sellers } = useSellers();
+  const {
+    assets,
+    loading: assetsLoading,
+    error: assetsError,
+    addAsset,
+    updateAsset,
+    deleteAsset,
+  } = useAssets();
+  const {
+    sellers,
+    loading: sellersLoading,
+    error: sellersError,
+  } = useSellers();
+
   const [form, setForm] = useState(makeEmptyAsset);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -68,11 +83,16 @@ export default function AssetsPage() {
 
   function openEdit(asset) {
     setEditingId(asset.id);
-    setForm(asset);
+    setForm({
+      ...asset,
+      warrantyMonths: asset.warrantyMonths ?? "",
+      price: asset.price ?? "",
+      serialNumber: asset.serialNumber ?? "",
+    });
     setShowForm(true);
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     if (!form.name.trim() || !form.sellerId || !form.purchaseDate) {
       notifications.show({
@@ -82,17 +102,21 @@ export default function AssetsPage() {
       });
       return;
     }
-    if (editingId) {
-      updateAsset(form);
-    } else {
-      addAsset(form);
+    try {
+      if (editingId) {
+        await updateAsset(form);
+      } else {
+        await addAsset(form);
+      }
+      setShowForm(false);
+      notifications.show({ message: "Saved", color: "green" });
+    } catch (err) {
+      notifications.show({
+        title: "Couldn't save",
+        message: err.message,
+        color: "red",
+      });
     }
-    setForm(makeEmptyAsset());
-    setShowForm(false);
-    notifications.show({
-      message: editingId ? "Saved changes" : "Added",
-      color: "green",
-    });
   }
 
   function handleDelete(asset) {
@@ -106,18 +130,34 @@ export default function AssetsPage() {
       labels: { confirm: "Delete", cancel: "Cancel" },
       confirmProps: { color: "red" },
       centered: true,
-      onConfirm: () => {
-        deleteAsset(asset.id);
-        notifications.show({
-          message: `${asset.name} deleted`,
-          color: "green",
-        });
+      onConfirm: async () => {
+        try {
+          await deleteAsset(asset.id);
+          notifications.show({
+            message: `${asset.name} deleted`,
+            color: "green",
+          });
+        } catch (err) {
+          notifications.show({
+            title: "Couldn't delete",
+            message: err.message,
+            color: "red",
+          });
+        }
       },
     });
   }
 
   function getSellerName(sellerId) {
     return sellers.find((s) => s.id === sellerId)?.name ?? "Unknown seller";
+  }
+
+  if (assetsLoading || sellersLoading) return <Loader />;
+
+  if (assetsError || sellersError) {
+    return (
+      <Text c="red">Couldn't load data: {assetsError || sellersError}</Text>
+    );
   }
 
   if (sellers.length === 0) {
@@ -234,7 +274,11 @@ export default function AssetsPage() {
                       {status.label}
                     </Badge>
                   </Table.Td>
-                  <Table.Td>{asset.price && `€${asset.price}`}</Table.Td>
+                  <Table.Td>
+                    {asset.price != null
+                      ? `€${Number(asset.price).toFixed(2)}`
+                      : ""}
+                  </Table.Td>
                   <Table.Td>{asset.serialNumber}</Table.Td>
                   <Table.Td>
                     <Group gap="xs">

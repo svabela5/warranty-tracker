@@ -12,12 +12,14 @@ import {
   Modal,
   TextInput,
   Stack,
+  Loader,
 } from "@mantine/core";
 
 const emptySeller = { name: "", website: "" };
 
 export default function SellersPage() {
-  const { sellers, addSeller, updateSeller, deleteSeller } = useSellers();
+  const { sellers, loading, error, addSeller, updateSeller, deleteSeller } =
+    useSellers();
   const [form, setForm] = useState(emptySeller);
   const { assets } = useAssets();
   const [showForm, setShowForm] = useState(false);
@@ -27,22 +29,24 @@ export default function SellersPage() {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    if (!form.name.trim()) {
-      return;
+    if (!form.name.trim()) return;
+    try {
+      if (editingId) {
+        await updateSeller(form);
+      } else {
+        await addSeller(form);
+      }
+      setShowForm(false);
+      notifications.show({ message: "Saved", color: "green" });
+    } catch (err) {
+      notifications.show({
+        title: "Couldn't save",
+        message: err.message,
+        color: "red",
+      });
     }
-    if (editingId) {
-      updateSeller(form);
-    } else {
-      addSeller(form);
-    }
-    setForm(emptySeller);
-    setShowForm(false);
-    notifications.show({
-      message: editingId ? "Saved changes" : "Added",
-      color: "green",
-    });
   }
 
   function openForm() {
@@ -77,15 +81,27 @@ export default function SellersPage() {
       labels: { confirm: "Delete", cancel: "Cancel" },
       confirmProps: { color: "red" },
       centered: true,
-      onConfirm: () => {
-        deleteSeller(seller.id);
-        notifications.show({
-          message: `${seller.name} deleted`,
-          color: "green",
-        });
+      onConfirm: async () => {
+        try {
+          await deleteSeller(seller.id);
+          notifications.show({
+            message: `${seller.name} deleted`,
+            color: "green",
+          });
+        } catch (err) {
+          notifications.show({
+            title: "Couldn't delete",
+            message: err.message,
+            color: "red",
+          });
+        }
       },
     });
   }
+
+  if (loading) return <Loader />;
+
+  if (error) return <Text c="red">Couldn't load sellers: {error}</Text>;
 
   return (
     <div>

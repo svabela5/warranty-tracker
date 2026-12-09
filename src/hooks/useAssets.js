@@ -1,24 +1,33 @@
 import { useState, useEffect } from "react";
-import { loadAssets, saveAssets } from "../data/assetsStorage";
+import * as assetsApi from "../data/assetsStorage";
 
 export function useAssets() {
-  const [assets, setAssets] = useState(() => loadAssets());
+  const [assets, setAssets] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
-    saveAssets(assets);
-  }, [assets]);
+    assetsApi
+      .list()
+      .then(setAssets)
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
 
-  function addAsset(asset) {
-    setAssets([...assets, { ...asset, id: crypto.randomUUID() }]);
+  async function addAsset(asset) {
+    const created = await assetsApi.create(asset);
+    setAssets((prev) => [...prev, created]);
   }
 
-  function updateAsset(updated) {
-    setAssets(assets.map((s) => (s.id === updated.id ? updated : s)));
+  async function updateAsset(asset) {
+    const saved = await assetsApi.update(asset);
+    setAssets((prev) => prev.map((a) => (a.id === saved.id ? saved : a)));
   }
 
-  function deleteAsset(id) {
-    setAssets(assets.filter((a) => a.id !== id));
+  async function deleteAsset(id) {
+    await assetsApi.remove(id);
+    setAssets((prev) => prev.filter((a) => a.id !== id));
   }
 
-  return { assets, addAsset, updateAsset, deleteAsset };
+  return { assets, loading, error, addAsset, updateAsset, deleteAsset };
 }

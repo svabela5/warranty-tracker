@@ -1,13 +1,17 @@
-const KEY = "assets";
+import { request } from "./api";
 
-export function loadAssets() {
-  const saved = localStorage.getItem(KEY);
-  if (saved) {
-    return JSON.parse(saved);
-  }
-  return [];
+export function list() {
+  return request("assets");
 }
 
-export function saveAssets(assets) {
-  localStorage.setItem(KEY, JSON.stringify(assets));
+export function create(asset) {
+  return request("assets", { method: "POST", body: JSON.stringify(asset) });
+}
+
+export function update(asset) {
+  return request(`assets/${asset.id}`, { method: "PUT", body: JSON.stringify(asset) });
+}
+
+export function remove(id) {
+  return request(`assets/${id}`, { method: "DELETE" });
 }
