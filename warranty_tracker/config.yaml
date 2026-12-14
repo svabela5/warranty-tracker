@@ -10,3 +10,4 @@ ingress: true
 ingress_port: 8099
 panel_icon: "mdi:shield-check"
 panel_title: "Warranties"
+image: "ghcr.io/svabela5/{arch}-warranty-tracker"
