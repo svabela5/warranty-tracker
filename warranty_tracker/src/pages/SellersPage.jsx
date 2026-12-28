@@ -14,6 +14,7 @@ import {
   Stack,
   Loader,
 } from "@mantine/core";
+import SellerCard from "../components/SellerCard";
 
 const emptySeller = { name: "", website: "" };
 
@@ -59,6 +60,10 @@ export default function SellersPage() {
     setEditingId(seller.id);
     setForm(seller);
     setShowForm(true);
+  }
+
+  function sellerHasAssets(sellerId) {
+    return assets.some((a) => a.sellerId === sellerId);
   }
 
   function handleDelete(seller) {
@@ -145,43 +150,57 @@ export default function SellersPage() {
       {sellers.length === 0 && <Text c="dimmed">No sellers yet.</Text>}
 
       {sellers.length > 0 && (
-        <Table striped highlightOnHover withTableBorder>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Name</Table.Th>
-              <Table.Th>Website</Table.Th>
-              <Table.Th>Actions</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
+        <>
+          <Stack hiddenFrom="sm">
             {sellers.map((seller) => (
-              <Table.Tr key={seller.id}>
-                <Table.Td>{seller.name}</Table.Td>
-                <Table.Td>{seller.website}</Table.Td>
-                <Table.Td>
-                  <Group gap="xs">
-                    <Button
-                      size="xs"
-                      variant="light"
-                      onClick={() => openEdit(seller)}
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      size="xs"
-                      variant="light"
-                      color="red"
-                      onClick={() => handleDelete(seller)}
-                      disabled={assets.some((a) => a.sellerId === seller.id)}
-                    >
-                      Delete
-                    </Button>
-                  </Group>
-                </Table.Td>
-              </Table.Tr>
+              <SellerCard
+                key={seller.id}
+                seller={seller}
+                canDelete={!sellerHasAssets(seller.id)}
+                onEdit={() => openEdit(seller)}
+                onDelete={() => handleDelete(seller)}
+              />
             ))}
-          </Table.Tbody>
-        </Table>
+          </Stack>
+
+          <Table striped highlightOnHover withTableBorder visibleFrom="sm">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Name</Table.Th>
+                <Table.Th>Website</Table.Th>
+                <Table.Th>Actions</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {sellers.map((seller) => (
+                <Table.Tr key={seller.id}>
+                  <Table.Td>{seller.name}</Table.Td>
+                  <Table.Td>{seller.website}</Table.Td>
+                  <Table.Td>
+                    <Group gap="xs">
+                      <Button
+                        size="xs"
+                        variant="light"
+                        onClick={() => openEdit(seller)}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="light"
+                        color="red"
+                        onClick={() => handleDelete(seller)}
+                        disabled={sellerHasAssets(seller.id)}
+                      >
+                        Delete
+                      </Button>
+                    </Group>
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </>
       )}
     </div>
   );
