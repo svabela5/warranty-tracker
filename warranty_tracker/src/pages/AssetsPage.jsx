@@ -19,7 +19,9 @@ import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
 import { useAssets } from "../hooks/useAssets";
 import { useSellers } from "../hooks/useSellers";
-import { todayISO, parseDate, formatDate } from "../utils/dates";
+import { todayISO, formatDate } from "../utils/dates";
+import { getWarrantyEnd, getWarrantyStatus } from "../utils/warranty";
+import AssetCard from "../components/AssetCard";
 
 function makeEmptyAsset() {
   return {
@@ -30,22 +32,6 @@ function makeEmptyAsset() {
     price: "",
     serialNumber: "",
   };
-}
-
-function getWarrantyEnd(asset) {
-  if (!asset.warrantyMonths) return null;
-  const end = parseDate(asset.purchaseDate);
-  end.setMonth(end.getMonth() + Number(asset.warrantyMonths));
-  return end;
-}
-
-function getWarrantyStatus(end) {
-  if (!end) return { label: "No warranty", color: "gray" };
-  const daysLeft = Math.ceil((end - new Date()) / (1000 * 60 * 60 * 24));
-  if (daysLeft < 0) return { label: "Expired", color: "red" };
-  if (daysLeft <= 30)
-    return { label: `${daysLeft} days left`, color: "orange" };
-  return { label: `${daysLeft} days left`, color: "green" };
 }
 
 export default function AssetsPage() {
@@ -246,64 +232,80 @@ export default function AssetsPage() {
       {assets.length === 0 && <Text c="dimmed">No assets yet.</Text>}
 
       {assets.length > 0 && (
-        <Table striped highlightOnHover withTableBorder>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Name</Table.Th>
-              <Table.Th>Seller</Table.Th>
-              <Table.Th>Purchased</Table.Th>
-              <Table.Th>Warranty until</Table.Th>
-              <Table.Th>Status</Table.Th>
-              <Table.Th>Price</Table.Th>
-              <Table.Th>Serial no.</Table.Th>
-              <Table.Th>Actions</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {assets.map((asset) => {
-              const end = getWarrantyEnd(asset);
-              const status = getWarrantyStatus(end);
-              return (
-                <Table.Tr key={asset.id}>
-                  <Table.Td>{asset.name}</Table.Td>
-                  <Table.Td>{getSellerName(asset.sellerId)}</Table.Td>
-                  <Table.Td>{formatDate(asset.purchaseDate)}</Table.Td>
-                  <Table.Td>{formatDate(end)}</Table.Td>
-                  <Table.Td>
-                    <Badge color={status.color} variant="light">
-                      {status.label}
-                    </Badge>
-                  </Table.Td>
-                  <Table.Td>
-                    {asset.price != null
-                      ? `€${Number(asset.price).toFixed(2)}`
-                      : ""}
-                  </Table.Td>
-                  <Table.Td>{asset.serialNumber}</Table.Td>
-                  <Table.Td>
-                    <Group gap="xs">
-                      <Button
-                        size="xs"
-                        variant="light"
-                        onClick={() => openEdit(asset)}
-                      >
-                        Edit
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="light"
-                        color="red"
-                        onClick={() => handleDelete(asset)}
-                      >
-                        Delete
-                      </Button>
-                    </Group>
-                  </Table.Td>
+        <>
+          <Stack hiddenFrom="sm">
+            {assets.map((asset) => (
+              <AssetCard
+                key={asset.id}
+                asset={asset}
+                sellerName={getSellerName(asset.sellerId)}
+                onEdit={() => openEdit(asset)}
+                onDelete={() => handleDelete(asset)}
+              />
+            ))}
+          </Stack>
+
+          <Table.ScrollContainer minWidth={800} visibleFrom="sm">
+            <Table striped highlightOnHover withTableBorder>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Name</Table.Th>
+                  <Table.Th>Seller</Table.Th>
+                  <Table.Th>Purchased</Table.Th>
+                  <Table.Th>Warranty until</Table.Th>
+                  <Table.Th>Status</Table.Th>
+                  <Table.Th>Price</Table.Th>
+                  <Table.Th>Serial no.</Table.Th>
+                  <Table.Th>Actions</Table.Th>
                 </Table.Tr>
-              );
-            })}
-          </Table.Tbody>
-        </Table>
+              </Table.Thead>
+              <Table.Tbody>
+                {assets.map((asset) => {
+                  const end = getWarrantyEnd(asset);
+                  const status = getWarrantyStatus(end);
+                  return (
+                    <Table.Tr key={asset.id}>
+                      <Table.Td>{asset.name}</Table.Td>
+                      <Table.Td>{getSellerName(asset.sellerId)}</Table.Td>
+                      <Table.Td>{formatDate(asset.purchaseDate)}</Table.Td>
+                      <Table.Td>{formatDate(end)}</Table.Td>
+                      <Table.Td>
+                        <Badge color={status.color} variant="light">
+                          {status.label}
+                        </Badge>
+                      </Table.Td>
+                      <Table.Td>
+                        {asset.price != null
+                          ? `€${Number(asset.price).toFixed(2)}`
+                          : ""}
+                      </Table.Td>
+                      <Table.Td>{asset.serialNumber}</Table.Td>
+                      <Table.Td>
+                        <Group gap="xs">
+                          <Button
+                            size="xs"
+                            variant="light"
+                            onClick={() => openEdit(asset)}
+                          >
+                            Edit
+                          </Button>
+                          <Button
+                            size="xs"
+                            variant="light"
+                            color="red"
+                            onClick={() => handleDelete(asset)}
+                          >
+                            Delete
+                          </Button>
+                        </Group>
+                      </Table.Td>
+                    </Table.Tr>
+                  );
+                })}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
+        </>
       )}
     </div>
   );
